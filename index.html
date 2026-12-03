@@ -12,7 +12,7 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;backgroun
 nav button{background:none;border:0;padding:6px 0;font-size:11px;color:var(--m)}nav button.on{color:var(--g)}nav i{display:block;font-style:normal;font-size:20px}
 .logo{font-size:90px;font-weight:900;text-align:center;color:var(--g)}</style></head><body>
 <section id="risk"><div class="logo">⚠️</div><div class="c gold"><h1>تحذير المخاطرة</h1><p>التداول بالرافعة المالية عالي المخاطرة وقد تخسر كل رأس مالك. المحتوى تعليمي وإعلامي وليس نصيحة استثمارية، ولا يوجد ربح مضمون.</p><button class="p full" id="agree">قرأت وأوافق</button></div></section>
-<section id="reg" hidden><div class="logo">S</div><h1>SAJAD</h1><form id="rf" class="c"><b>إنشاء حساب</b><input id="nm" placeholder="الاسم الكامل" required><input id="em" type="email" placeholder="البريد الإلكتروني" required><input id="pw" type="password" minlength="8" placeholder="كلمة السر (8 أحرف أو أكثر)" autocomplete="new-password" required><div class="ph"><select id="cc"></select><input id="tel" type="tel" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="رقم الهاتف" required></div><button class="p">ابدأ تجربة 10 أيام</button><button type="button" id="login">عندي حساب: دخول بالإيميل وكلمة السر</button><button type="button" id="reset">نسيت كلمة السر</button></form></section>
+<section id="reg" hidden><div class="logo">S</div><h1>SAJAD</h1><form id="rf" class="c"><b>إنشاء حساب</b><button type="button" class="p" id="google">الدخول بحساب Google</button><input id="nm" placeholder="الاسم الكامل" required><input id="em" type="email" placeholder="البريد الإلكتروني" required><input id="pw" type="password" minlength="8" placeholder="كلمة السر (8 أحرف أو أكثر)" autocomplete="new-password" required><div class="ph"><select id="cc"></select><input id="tel" type="tel" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="رقم الهاتف" required></div><button class="p">ابدأ تجربة 10 أيام</button><button type="button" id="login">عندي حساب: دخول بالإيميل وكلمة السر</button><button type="button" id="reset">نسيت كلمة السر</button></form></section>
 <section id="otp" hidden><div class="c"><b>تأكيد البريد</b><p class="m" id="to"></p><button class="p full" id="done">فتحت الرابط، ادخل</button><button class="full" id="resend">إعادة الإرسال</button><button class="full" id="back">خروج</button></div></section>
 <main id="app" hidden><div class="row"><select id="pair" class="p"><option>XAUUSD</option><option>XAGUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select><h1>SAJAD</h1><button id="sup" aria-label="الدعم">🎧</button></div>
 <p><small id="trial"></small></p><div id="view"></div><p style="text-align:center"><small>تعليمي فقط، ليس نصيحة استثمارية.</small></p><nav id="nav"></nav></main>
@@ -48,6 +48,8 @@ $('rf').onsubmit=async e=>{e.preventDefault();busy=true;try{
 const {user}=await A.createUserWithEmailAndPassword(auth,$('em').value,$('pw').value);
 await F.setDoc(F.doc(db,'users',user.uid),{name:$('nm').value,phone:$('cc').value+$('tel').value,email:user.email});
 await A.sendEmailVerification(user)}catch(x){fail(x)}busy=false;enter()};
+$('google').onclick=async()=>{busy=true;try{const {user}=await A.signInWithPopup(auth,new A.GoogleAuthProvider());
+const r=F.doc(db,'users',user.uid);if(!(await F.getDoc(r)).exists())await F.setDoc(r,{name:user.displayName||user.email,phone:$('tel').value?$('cc').value+$('tel').value:'',email:user.email})}catch(x){fail(x)}busy=false;enter()};
 $('login').onclick=()=>A.signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(fail);
 $('reset').onclick=()=>A.sendPasswordResetEmail(auth,$('em').value).then(()=>alert('إذا كان البريد مسجلاً سيصلك رابط')).catch(fail);
 $('done').onclick=async()=>{await auth.currentUser.reload();if(!auth.currentUser.emailVerified)return alert('لم يتم التأكيد بعد');enter()};
@@ -71,8 +73,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 if(b.id==='sup'){view='sup'}else if(d.t){tab=+d.t;view=''}else if(d.a==='admin'){view='admin'}
 else if(d.a==='broker'){return BROKER?window.open(BROKER,'_blank'):alert('أضف رابط البروكر أولاً')}
 else if(d.a==='out'){A.signOut(auth);return}
-else if(d.a==='del'){const pw=prompt('لحذف الحساب نهائياً اكتب كلمة السر');if(pw)remove(pw);return}
+else if(d.a==='del'){const g=auth.currentUser.providerData.some(p=>p.providerId==='google.com');const pw=g?(confirm('حذف الحساب نهائياً؟')?'-':null):prompt('لحذف الحساب نهائياً اكتب كلمة السر');if(pw)remove(pw);return}
 else if(d.r){const [id,st]=d.r.split(':');F.updateDoc(F.doc(db,'signals',id),{st}).catch(fail);return}else return;draw()});
-async function remove(pw){try{const u=auth.currentUser;await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,pw));await F.deleteDoc(F.doc(db,'users',u.uid));await A.deleteUser(u);$('rf').reset();alert('تم حذف الحساب')}catch(x){fail(x)}}
+async function remove(pw){try{const u=auth.currentUser;if(u.providerData.some(p=>p.providerId==='google.com'))await A.reauthenticateWithPopup(u,new A.GoogleAuthProvider());else await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,pw));await F.deleteDoc(F.doc(db,'users',u.uid));await A.deleteUser(u);$('rf').reset();alert('تم حذف الحساب')}catch(x){fail(x)}}
 $('pair').onchange=draw;
 </script></body></html>
