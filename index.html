@@ -1,0 +1,78 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAJAD</title><style>
+:root{--g:#c9971c;--bg:#0b0e16;--c:#131826;--l:#252c3f;--m:#8b93a7;--ok:#22c55e;--no:#ef4444}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:#fff;font-family:system-ui,Tahoma;max-width:480px;margin:auto;padding:16px 16px 130px}
+[hidden]{display:none!important}.c{background:var(--c);border:1px solid var(--l);border-radius:18px;padding:16px;margin-bottom:12px}.gold{border-color:var(--g)}
+h1,.g{color:var(--g)}h1{text-align:center;letter-spacing:4px;font-size:24px}small,.m{color:var(--m)}p{line-height:1.8}
+input,select,button{font:inherit;font-size:16px;border-radius:13px;border:1px solid var(--l);background:var(--c);color:#fff;padding:12px}
+form input,form select,form button,.full{width:100%;margin-top:10px}button{cursor:pointer}.p{background:var(--g);color:#111;font-weight:700;border:0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.ph{display:flex;gap:8px;direction:ltr}.ph select{width:42%}
+.lv{display:flex;justify-content:space-between;border:1px solid var(--l);border-radius:12px;padding:11px 14px;margin-top:8px}
+.tf{display:flex;justify-content:space-around;text-align:center}.up{color:var(--ok)}.dn{color:var(--no)}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:auto;background:var(--c);display:grid;grid-template-columns:repeat(6,1fr);padding:8px 2px 18px}
+nav button{background:none;border:0;padding:6px 0;font-size:11px;color:var(--m)}nav button.on{color:var(--g)}nav i{display:block;font-style:normal;font-size:20px}
+.logo{font-size:90px;font-weight:900;text-align:center;color:var(--g)}</style></head><body>
+<section id="risk"><div class="logo">⚠️</div><div class="c gold"><h1>تحذير المخاطرة</h1><p>التداول بالرافعة المالية عالي المخاطرة وقد تخسر كل رأس مالك. المحتوى تعليمي وإعلامي وليس نصيحة استثمارية، ولا يوجد ربح مضمون.</p><button class="p full" id="agree">قرأت وأوافق</button></div></section>
+<section id="reg" hidden><div class="logo">S</div><h1>SAJAD</h1><form id="rf" class="c"><b>إنشاء حساب</b><input id="nm" placeholder="الاسم الكامل" required><input id="em" type="email" placeholder="البريد الإلكتروني" required><input id="pw" type="password" minlength="8" placeholder="كلمة السر (8 أحرف أو أكثر)" autocomplete="new-password" required><div class="ph"><select id="cc"></select><input id="tel" type="tel" inputmode="numeric" pattern="[0-9]{6,14}" placeholder="رقم الهاتف" required></div><button class="p">ابدأ تجربة 10 أيام</button><button type="button" id="login">عندي حساب: دخول بالإيميل وكلمة السر</button><button type="button" id="reset">نسيت كلمة السر</button></form></section>
+<section id="otp" hidden><div class="c"><b>تأكيد البريد</b><p class="m" id="to"></p><button class="p full" id="done">فتحت الرابط، ادخل</button><button class="full" id="resend">إعادة الإرسال</button><button class="full" id="back">خروج</button></div></section>
+<main id="app" hidden><div class="row"><select id="pair" class="p"><option>XAUUSD</option><option>XAGUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>BTCUSD</option></select><h1>SAJAD</h1><button id="sup" aria-label="الدعم">🎧</button></div>
+<p><small id="trial"></small></p><div id="view"></div><p style="text-align:center"><small>تعليمي فقط، ليس نصيحة استثمارية.</small></p><nav id="nav"></nav></main>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as F from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const fb=initializeApp({apiKey:"AIzaSyCuKHwvF0y-lBVy2YejYaBml8VsHTmbiJY",authDomain:"sajad-signals.firebaseapp.com",projectId:"sajad-signals",storageBucket:"sajad-signals.firebasestorage.app",messagingSenderId:"788366406883",appId:"1:788366406883:web:cf8a7a56d4b8117c4e81d6"});
+const auth=A.getAuth(fb),db=F.getFirestore(fb);auth.languageCode='ar';
+const $=i=>document.getElementById(i);let S={t:[],u:null},tab=0,view='',admin=false,agreed=false,stop=null,busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const fail=e=>alert('صار خطأ: '+(e.code||e.message));
+const BROKER='';/* ضع رابط الإحالة مالتك هنا */
+let names;try{names=new Intl.DisplayNames(['ar'],{type:'region'})}catch{}
+$('cc').innerHTML="IQ964 SA966 KW965 AE971 QA974 BH973 OM968 YE967 JO962 SY963 LB961 PS970 EG20 SD249 LY218 TN216 DZ213 MA212 MR222 SO252 DJ253 KM269 TR90 IR98 US1 CA1 GB44 IE353 FR33 DE49 IT39 ES34 PT351 NL31 BE32 LU352 CH41 AT43 SE46 NO47 DK45 FI358 IS354 PL48 CZ420 SK421 HU36 RO40 BG359 GR30 CY357 MT356 AL355 RS381 ME382 MK389 BA387 HR385 SI386 XK383 MD373 UA380 BY375 RU7 LT370 LV371 EE372 AD376 MC377 SM378 LI423 VA39 GI350 FO298 GL299 GE995 AM374 AZ994 KZ7 UZ998 TM993 KG996 TJ992 AF93 PK92 IN91 BD880 LK94 MV960 NP977 BT975 MM95 TH66 LA856 KH855 VN84 MY60 SG65 ID62 PH63 BN673 TL670 CN86 HK852 MO853 TW886 JP81 KR82 KP850 MN976 AU61 NZ64 PG675 FJ679 SB677 VU678 NC687 PF689 WS685 TO676 KI686 FM691 MH692 PW680 NR674 TV688 CK682 NU683 TK690 WF681 AS1684 GU1671 MP1670 MX52 GT502 BZ501 SV503 HN504 NI505 CR506 PA507 CU53 HT509 DO1809 PR1787 JM1876 TT1868 BB1246 BS1242 AG1268 DM1767 GD1473 KN1869 LC1758 VC1784 AI1264 BM1441 VG1284 VI1340 KY1345 MS1664 TC1649 AW297 CW599 SX1721 GP590 MQ596 GF594 PM508 CO57 VE58 GY592 SR597 EC593 PE51 BO591 BR55 PY595 UY598 AR54 CL56 FK500 ZA27 NA264 BW267 ZW263 ZM260 MW265 MZ258 AO244 LS266 SZ268 MG261 MU230 SC248 RE262 YT262 KE254 UG256 TZ255 RW250 BI257 ET251 ER291 SS211 TD235 NE227 ML223 SN221 GM220 GN224 GW245 SL232 LR231 CI225 GH233 TG228 BJ229 BF226 NG234 CM237 CF236 GA241 CG242 CD243 GQ240 ST239 CV238 SH290 IO246".split(' ').map(x=>{const k=x.slice(0,2),n=x.slice(2),f=String.fromCodePoint(...[...k].map(c=>127397+c.charCodeAt(0)));return `<option value="+${n}">${f} +${n} ${names?names.of(k):k}</option>`}).join('');
+const show=id=>['risk','reg','otp','app'].forEach(s=>$(s).hidden=s!==id);
+async function enter(){const u=auth.currentUser;if(!agreed||busy)return;if(stop){stop();stop=null}
+if(!u){S={t:[],u:null};return show('reg')}
+if(!u.emailVerified){$('to').textContent='أرسلنا رابط تأكيد إلى '+u.email+' (افحص البريد المزعج أيضاً)';return show('otp')}
+try{await u.getIdToken(true);
+admin=(await F.getDoc(F.doc(db,'admins',u.uid))).exists();
+const tr=F.doc(db,'trials',u.uid);let t=await F.getDoc(tr);if(!t.exists()){await F.setDoc(tr,{start:F.serverTimestamp()});t=await F.getDoc(tr)}
+const p=(await F.getDoc(F.doc(db,'users',u.uid))).data()||{};
+S.u={name:p.name||u.email,start:t.data().start.toMillis()};view='';show('app');draw();
+stop=F.onSnapshot(F.query(F.collection(db,'signals'),F.orderBy('created','desc'),F.limit(100)),q=>{
+const fresh=S.t.length&&q.docChanges().some(c=>c.type==='added'&&!S.t.some(x=>x.id===c.doc.id));
+S.t=q.docs.map(d=>({id:d.id,...d.data({serverTimestamps:'estimate'})}));if(view!=='admin')draw();else redraw();if(fresh&&!admin)alert('🔔 إشارة جديدة')},
+()=>{S.t=[];draw();alert('انتهت التجربة أو لا توجد صلاحية لقراءة الإشارات')})}catch(e){fail(e)}}
+function redraw(){const f=$('sf'),v=f?[...new FormData(f)]:[];draw();v.forEach(([k,x])=>{$('sf').elements[k].value=x})}
+$('agree').onclick=()=>{agreed=true;enter()};
+A.onAuthStateChanged(auth,enter);
+$('rf').onsubmit=async e=>{e.preventDefault();busy=true;try{
+const {user}=await A.createUserWithEmailAndPassword(auth,$('em').value,$('pw').value);
+await F.setDoc(F.doc(db,'users',user.uid),{name:$('nm').value,phone:$('cc').value+$('tel').value,email:user.email});
+await A.sendEmailVerification(user)}catch(x){fail(x)}busy=false;enter()};
+$('login').onclick=()=>A.signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(fail);
+$('reset').onclick=()=>A.sendPasswordResetEmail(auth,$('em').value).then(()=>alert('إذا كان البريد مسجلاً سيصلك رابط')).catch(fail);
+$('done').onclick=async()=>{await auth.currentUser.reload();if(!auth.currentUser.emailVerified)return alert('لم يتم التأكيد بعد');enter()};
+$('resend').onclick=()=>A.sendEmailVerification(auth.currentUser).then(()=>alert('أُرسل')).catch(fail);
+$('back').onclick=()=>A.signOut(auth);
+const tabs=[['🏠','الرئيسية'],['⚡','الإشارات'],['📊','الأداء'],['📈','الترند'],['🌍','الأساسيات'],['🎓','الأكاديمية']];
+const card=(t,i)=>`<div class="c gold"><div class="row"><b>${esc(t.note||'إشارة')}</b><span class="${t.side==='شراء'?'up':'dn'}">${t.side} • ${t.tf}</span></div>
+${[['هدف 3',t.tp3,'up'],['هدف 2',t.tp2,'up'],['هدف 1',t.tp1,'up'],['الدخول',t.entry,'g'],['الوقف',t.sl,'dn']].map(r=>`<div class="lv ${r[2]}"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('')}
+<p class="row"><small>${t.created?t.created.toDate().toLocaleString('ar-IQ'):''}</small><span>${t.st}</span></p>${view==='admin'&&t.st==='مفتوحة'?`<div class="row"><button data-r="${t.id}:ربح">ربح</button><button data-r="${t.id}:خسارة">خسارة</button></div>`:''}</div>`;
+function draw(){const left=Math.max(0,10-Math.floor((Date.now()-S.u.start)/864e5));$('trial').textContent='أهلاً '+S.u.name+' • باقي من التجربة '+left+' يوم';
+$('nav').innerHTML=tabs.map((t,i)=>`<button data-t="${i}" class="${!view&&i===tab?'on':''}"><i>${t[0]}</i>${t[1]}</button>`).join('');
+const p=$('pair').value,mine=S.t.map((t,i)=>[t,i]).filter(x=>x[0].pair===p),list=a=>a.map(x=>card(...x)).join('')||'<div class="c m">لا توجد إشارات لهذا الزوج بعد.</div>';let h='';
+if(view==='sup')h=`<h1>الدعم</h1><br><button class="p full" data-a="broker">فتح حساب تداول مع البروكر</button>${admin?'<button class="full" data-a="admin">لوحة المدير</button>':''}<button class="full" data-a="out">تسجيل الخروج</button><button class="full dn" data-a="del">🗑️ حذف الحساب</button>`;
+else if(view==='admin')h=`<form id="sf" class="c"><b>إشارة جديدة — ${p}</b><select name="side"><option>شراء</option><option>بيع</option></select><select name="tf"><option>M5</option><option>M15</option><option>M30</option><option>H1</option><option>H4</option></select><input name="note" placeholder="اسم النموذج">${[['entry','الدخول'],['sl','الوقف'],['tp1','هدف 1'],['tp2','هدف 2'],['tp3','هدف 3']].map(f=>`<input name="${f[0]}" type="number" step="any" placeholder="${f[1]}" required>`).join('')}<button class="p">نشر</button></form>${list(mine)}`;
+else if(tab===0)h=`<div class="c row"><b>${p}</b><span class="m">السعر الحي غير مربوط بعد</span></div><div class="c gold"><b>🟢 نبض السوق</b><br><small>يظهر هنا تفسير الحركة والأخبار</small></div><div class="c tf m">${['D1','H4','H1','M30','M15','M5'].map(x=>`<span>—<br>${x}</span>`).join('')}</div><b class="g">⚡ أحدث إشارة</b>${list(mine.slice(0,1))}`;
+else if(tab===1)h=list(mine);
+else if(tab===2){const d=mine.filter(x=>x[0].st!=='مفتوحة'),w=d.filter(x=>x[0].st==='ربح').length;h=`<div class="c"><p>المغلقة: ${d.length}</p><p class="up">الرابحة: ${w}</p><p class="dn">الخاسرة: ${d.length-w}</p><p class="g">نسبة النجاح: ${d.length?Math.round(w/d.length*100)+'%':'—'}</p></div>`}
+else h=`<div class="c"><b>${tabs[tab][1]}</b><p class="m">قريباً، يحتاج ربط مصدر بيانات أو إضافة محتوى.</p></div>`;
+$('view').innerHTML=h;const f=$('sf');if(f)f.onsubmit=e=>{e.preventDefault();const t=Object.fromEntries(new FormData(f)),n=k=>+t[k],s=t.side==='شراء'?1:-1;if(!(s*(n('entry')-n('sl'))>0&&s*(n('tp1')-n('entry'))>0&&s*(n('tp2')-n('tp1'))>0&&s*(n('tp3')-n('tp2'))>0))return alert('تأكد من ترتيب الوقف والأهداف');F.addDoc(F.collection(db,'signals'),{...t,pair:p,st:'مفتوحة',created:F.serverTimestamp()}).then(()=>{f.reset();$('sf')&&$('sf').reset();alert('تم نشر الإشارة')}).catch(fail)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(b.id==='sup'){view='sup'}else if(d.t){tab=+d.t;view=''}else if(d.a==='admin'){view='admin'}
+else if(d.a==='broker'){return BROKER?window.open(BROKER,'_blank'):alert('أضف رابط البروكر أولاً')}
+else if(d.a==='out'){A.signOut(auth);return}
+else if(d.a==='del'){const pw=prompt('لحذف الحساب نهائياً اكتب كلمة السر');if(pw)remove(pw);return}
+else if(d.r){const [id,st]=d.r.split(':');F.updateDoc(F.doc(db,'signals',id),{st}).catch(fail);return}else return;draw()});
+async function remove(pw){try{const u=auth.currentUser;await A.reauthenticateWithCredential(u,A.EmailAuthProvider.credential(u.email,pw));await F.deleteDoc(F.doc(db,'users',u.uid));await A.deleteUser(u);$('rf').reset();alert('تم حذف الحساب')}catch(x){fail(x)}}
+$('pair').onchange=draw;
+</script></body></html>
